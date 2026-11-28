@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Dashboard | Hostel Visitor Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #eef3f8;
+      color: #1f2933;
+    }
+
+    /* Navigation menu */
+    .topbar {
+      background: #1d4e89;
+      color: #fff;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .topbar strong { padding: 14px 0; }
+    .nav { display: flex; flex-wrap: wrap; }
+    .nav button {
+      background: none;
+      border: none;
+      color: #cfdcec;
+      padding: 16px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .nav button:hover { color: #fff; }
+    .nav button.active { color: #fff; border-bottom-color: #fff; }
+
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    h1 { font-size: 24px; }
+    h2 { font-size: 18px; margin-bottom: 14px; }
+    .sub { color: #52606d; font-size: 14px; margin: 4px 0 18px; }
+
+    .welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: #fff;
+      border: 1px solid #d5dde5;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat strong { display: block; font-size: 26px; color: #1d4e89; }
+    .stat span { font-size: 13px; color: #52606d; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #d5dde5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    /* Section cards inside the request form */
+    .form-card h2 {
+      font-size: 17px;
+      color: #1d4e89;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e1e7ed;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 700px;
+    }
+    .full { grid-column: 1 / -1; }
+
+    label { display: block; font-size: 14px; color: #52606d; }
+    .optional { font-size: 12px; color: #7b8794; }
+
+    input, select, textarea {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px;
+      border: 1px solid #b8c4d0;
+      border-radius: 6px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { height: 80px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #1d4e89; border-color: transparent; }
+    .invalid { border-color: #c0392b !important; }
+
+    .message { min-height: 20px; font-size: 14px; margin: 10px 0; }
+    .message.error { color: #c0392b; }
+    .message.success { color: #1e8449; }
+
+    .actions { display: flex; gap: 10px; }
+
+    .btn {
+      padding: 9px 16px;
+      border: 1px solid #1d4e89;
+      background: #fff;
+      color: #1d4e89;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn:hover { background: #e6eef7; }
+    .btn.primary { background: #1d4e89; color: #fff; }
+    .btn.primary:hover { background: #163b69; }
+    .btn.small { padding: 5px 10px; font-size: 13px; }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-title h2 { margin: 0; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e1e7ed; }
+    th { background: #f4f7fa; color: #52606d; white-space: nowrap; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .badge.Pending  { background: #fdf2d0; color: #8a6d0b; }
+    .badge.Approved { background: #d5efe0; color: #1e8449; }
+    .badge.Rejected { background: #f8d9d5; color: #c0392b; }
+    .badge.Visited  { background: #d9e6f5; color: #1d4e89; }
+
+    .empty { text-align: center; color: #52606d; padding: 24px 0; }
+
+    @media (max-width: 700px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation menu -->
+  <header class="topbar">
+    <strong>Hostel Visitor Portal</strong>
+    <nav class="nav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="request">New Request</button>
+      <button data-view="history">Request History</button>
+      <button data-view="details">My Details</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="view active">
+      <div class="welcome">
+        <div>
+          <h1 id="welcomeText">Welcome, Student</h1>
+          <p class="sub" id="welcomeSub">Add your name and room number in My Details to get started.</p>
+        </div>
+        <button class="btn primary" data-view="request">+ New Visitor Request</button>
+      </div>
+
+      <section class="stats">
+        <div class="stat"><strong id="sTotal">0</strong><span>Total requests</span></div>
+        <div class="stat"><strong id="sPending">0</strong><span>Pending requests</span></div>
+        <div class="stat"><strong id="sApproved">0</strong><span>Approved requests</span></div>
+        <div class="stat"><strong id="sRejected">0</strong><span>Rejected requests</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <h2>Recent visitor requests</h2>
+          <button class="btn small" data-view="history">View all</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Visitor</th><th>Relation</th><th>Visit date</th><th>Status</th></tr>
+            </thead>
+            <tbody id="recentBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- NEW REQUEST -->
+    <section id="request" class="view">
+      <h1>Submit visitor request</h1>
+      <p class="sub">Fill in all required details. Staff will review your request.</p>
+
+      <form id="requestForm" novalidate>
+
+        <!-- Student details -->
+        <section class="card form-card">
+          <h2>Student details</h2>
+          <div class="form-grid">
+            <label class="full">Student name
+              <input type="text" id="studentName" placeholder="Enter your full name">
+            </label>
+            <label>Registration number
+              <input type="text" id="regNo" placeholder="Enter registration number">
+            </label>
+            <label>Hostel name
+              <input type="text" id="hostel" placeholder="Enter hostel name">
+            </label>
+            <label>Room number
+              <input type="text" id="room" placeholder="e.g. A-101">
+            </label>
+            <label>Contact number
+              <input type="tel" id="studentPhone" maxlength="10" placeholder="10-digit number">
+            </label>
+          </div>
+        </section>
+
+        <!-- Visitor details -->
+        <section class="card form-card">
+          <h2>Visitor details</h2>
+          <div class="form-grid">
+            <label>Visitor name
+              <input type="text" id="visitor" placeholder="Enter visitor name">
+            </label>
+            <label>Visitor contact number
+              <input type="tel" id="visitorPhone" maxlength="10" placeholder="10-digit number">
+            </label>
+            <label>Relationship with student
+              <select id="relation">
+                <option value="">Select relationship</option>
+                <option>Parent</option>
+                <option>Sibling</option>
+                <option>Relative</option>
+                <option>Friend</option>
+                <option>Guardian</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label>Visitor ID details <span class="optional">(optional)</span>
+              <input type="text" id="visitorId" placeholder="e.g. ID type and number">
+            </label>
+          </div>
+        </section>
+
+        <!-- Visit details -->
+        <section class="card form-card">
+          <h2>Visit details</h2>
+          <div class="form-grid">
+            <label class="full">Date of visit
+              <input type="date" id="date">
+            </label>
+            <label>Expected arrival time
+              <input type="time" id="arrival">
+            </label>
+            <label>Expected departure time
+              <input type="time" id="departure">
+            </label>
+            <label class="full">Purpose of visit
+              <textarea id="purpose" placeholder="Briefly explain why the visitor is coming"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <p id="requestMessage" class="message"></p>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Submit Request</button>
+          <button type="button" id="resetBtn" class="btn">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- REQUEST HISTORY -->
+    <section id="history" class="view">
+      <h1>Request history</h1>
+      <p class="sub">All your visitor requests, newest first.</p>
+
+      <section class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Visitor</th><th>Relation</th><th>Phone</th><th>Visit date</th>
+                <th>Status</th><th>Staff remark</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- MY DETAILS -->
+    <section id="details" class="view">
+      <h1>My details</h1>
+      <p class="sub">Staff use these to match requests to you.</p>
+
+      <section class="card">
+        <form id="infoForm" novalidate>
+          <div class="form-grid">
+            <label>Your name
+              <input type="text" id="sName" placeholder="Enter your full name">
+            </label>
+            <label>Room number
+              <input type="text" id="sRoom" placeholder="e.g. A-101">
+            </label>
+          </div>
+          <p id="infoMessage" class="message"></p>
+          <button type="submit" class="btn primary">Save details</button>
+        </form>
+      </section>
+    </section>
+
+  </main>
+
+  <script>
+    // ---------- Storage helpers ----------
+    function load(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    let visitors = load("visitors", []);
+    let student  = load("studentInfo", {});
+
+    const requestForm    = document.getElementById("requestForm");
+    const requestMessage = document.getElementById("requestMessage");
+    const infoMessage    = document.getElementById("infoMessage");
+
+    // Required fields of the request form (id -> label used in error text)
+    const required = {
+      studentName:  "student name",
+      regNo:        "registration number",
+      hostel:       "hostel name",
+      room:         "room number",
+      studentPhone: "contact number",
+      visitor:      "visitor name",
+      visitorPhone: "visitor contact number",
+      relation:     "relationship with student",
+      date:         "date of visit",
+      arrival:      "expected arrival time",
+      departure:    "expected departure time",
+      purpose:      "purpose of visit"
+    };
+
+    // Visit date cannot be in the past
+    const today = new Date();
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    const minDate = today.toISOString().split("T")[0];
+    document.getElementById("date").min = minDate;
+
+    function save() {
+      localStorage.setItem("visitors", JSON.stringify(visitors));
+    }
+
+    function showMessage(el, text, type) {
+      el.textContent = text;
+      el.className = "message " + (type || "");
+    }
+
+    function esc(text) {
+      const div = document.createElement("div");
+      div.textContent = text || "";
+      return div.innerHTML;
+    }
+
+    function clearErrors() {
+      document.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+    }
+
+    function fail(id, text) {
+      document.getElementById(id).classList.add("invalid");
+      showMessage(requestMessage, text, "error");
+    }
+
+    // Fill the student part of the request form and My Details from saved info
+    function prefill() {
+      document.getElementById("studentName").value  = student.name || "";
+      document.getElementById("room").value         = student.room || "";
+      document.getElementById("regNo").value        = student.regNo || "";
+      document.getElementById("hostel").value       = student.hostel || "";
+      document.getElementById("studentPhone").value = student.studentPhone || "";
+      document.getElementById("sName").value        = student.name || "";
+      document.getElementById("sRoom").value        = student.room || "";
+    }
+
+    // ---------- Navigation ----------
+    function showView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === name));
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      showMessage(requestMessage, "", "");
+      showMessage(infoMessage, "", "");
+      clearErrors();
+      window.scrollTo(0, 0);
+    }
+
+    // Every button with data-view switches the page
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-view]");
+      if (btn) showView(btn.dataset.view);
+    });
+
+    // ---------- Show data ----------
+    function myRequests() {
+      if (!student.name || !student.room) return [];
+      return visitors.filter(v =>
+        (v.student || "").toLowerCase() === student.name.toLowerCase() &&
+        (v.room || "").toLowerCase() === student.room.toLowerCase()
+      );
+    }
+
+    function render() {
+      const mine = myRequests();
+      const count = s => mine.filter(v => v.status === s).length;
+
+      // Welcome message
+      if (student.name) {
+        document.getElementById("welcomeText").textContent = "Welcome, " + student.name;
+        document.getElementById("welcomeSub").textContent = "Room " + student.room + " - here is a summary of your visitor requests.";
+      }
+
+      // Counts
+      document.getElementById("sTotal").textContent    = mine.length;
+      document.getElementById("sPending").textContent  = count("Pending");
+      document.getElementById("sApproved").textContent = count("Approved");
+      document.getElementById("sRejected").textContent = count("Rejected");
+
+      const emptyText = !student.name
+        ? "Save your details to see your requests."
+        : "No visitor requests yet.";
+
+      // Recent history (latest 5)
+      const recent = mine.slice(0, 5);
+      document.getElementById("recentBody").innerHTML = recent.length === 0
+        ? '<tr><td colspan="4" class="empty">' + emptyText + "</td></tr>"
+        : recent.map(v =>
+            "<tr><td>" + esc(v.visitor) + "</td><td>" + esc(v.relation) + "</td><td>" +
+            esc(v.date) + '</td><td><span class="badge ' + esc(v.status) + '">' + esc(v.status) + "</span></td></tr>"
+          ).join("");
+
+      // Full history
+      document.getElementById("historyBody").innerHTML = mine.length === 0
+        ? '<tr><td colspan="7" class="empty">' + emptyText + "</td></tr>"
+        : mine.map(v =>
+            "<tr><td>" + esc(v.visitor) + "</td><td>" + esc(v.relation) + "</td><td>" +
+            esc(v.phone) + "</td><td>" + esc(v.date) + '</td><td><span class="badge ' + esc(v.status) + '">' +
+            esc(v.status) + "</span></td><td>" + (esc(v.remark) || "-") + "</td><td>" +
+            (v.status === "Pending"
+              ? '<button class="btn small" data-cancel="' + v.id + '">Cancel</button>'
+              : "-") + "</td></tr>"
+          ).join("");
+    }
+
+    // ---------- Save details ----------
+    document.getElementById("infoForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const name = document.getElementById("sName");
+      const room = document.getElementById("sRoom");
+      name.classList.remove("invalid");
+      room.classList.remove("invalid");
+
+      if (name.value.trim() === "") {
+        name.classList.add("invalid");
+        return showMessage(infoMessage, "Please enter your name.", "error");
+      }
+      if (room.value.trim() === "") {
+        room.classList.add("invalid");
+        return showMessage(infoMessage, "Please enter your room number.", "error");
+      }
+
+      // Keep any other saved fields (reg no, hostel, phone)
+      student = Object.assign({}, student, { name: name.value.trim(), room: room.value.trim() });
+      localStorage.setItem("studentInfo", JSON.stringify(student));
+      prefill();
+      render();
+      showMessage(infoMessage, "Details saved.", "success");
+    });
+
+    // ---------- New request ----------
+    requestForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      clearErrors();
+
+      const data = {};
+      Object.keys(required).concat("visitorId").forEach(id => {
+        data[id] = document.getElementById(id).value.trim();
+      });
+
+      // Required fields
+      for (const id in required) {
+        if (data[id] === "") return fail(id, "Please enter the " + required[id] + ".");
+      }
+
+      // Phone numbers
+      if (!/^\d{10}$/.test(data.studentPhone)) return fail("studentPhone", "Contact number must be exactly 10 digits.");
+      if (!/^\d{10}$/.test(data.visitorPhone)) return fail("visitorPhone", "Visitor contact number must be exactly 10 digits.");
+
+      // Date and time
+      if (data.date < minDate) return fail("date", "Date of visit cannot be in the past.");
+      if (data.departure <= data.arrival) return fail("departure", "Departure time must be after the arrival time.");
+
+      // Save in the shared list used by the staff and student pages
+      visitors = load("visitors", []);
+      visitors.unshift({
+        id: Date.now(),
+        student: data.studentName,
+        regNo: data.regNo,
+        hostel: data.hostel,
+        room: data.room,
+        studentPhone: data.studentPhone,
+        visitor: data.visitor,
+        phone: data.visitorPhone,
+        relation: data.relation,
+        visitorId: data.visitorId,
+        date: data.date,
+        arrival: data.arrival,
+        departure: data.departure,
+        purpose: data.purpose,
+        status: "Pending"
+      });
+      save();
+
+      // Remember the student's details for next time and for the dashboard
+      student = {
+        name: data.studentName,
+        room: data.room,
+        regNo: data.regNo,
+        hostel: data.hostel,
+        studentPhone: data.studentPhone
+      };
+      localStorage.setItem("studentInfo", JSON.stringify(student));
+
+      requestForm.reset();
+      prefill();
+      render();
+      showMessage(requestMessage, "Request submitted successfully. Staff will review it soon.", "success");
+    });
+
+    // Reset button clears everything
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      requestForm.reset();
+      clearErrors();
+      showMessage(requestMessage, "", "");
+    });
+
+    // ---------- Cancel a pending request ----------
+    document.getElementById("historyBody").addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-cancel]");
+      if (!btn) return;
+      visitors = load("visitors", []);
+      visitors = visitors.filter(v => !(v.id === Number(btn.dataset.cancel) && v.status === "Pending"));
+      save();
+      render();
+    });
+
+    // ---------- Start ----------
+    prefill();
+    render();
+  </script>
+</body>
+</html>

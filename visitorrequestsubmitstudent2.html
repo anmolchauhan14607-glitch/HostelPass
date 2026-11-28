@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit Visitor Request | Hostel Visitor Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #eef3f8;
+      color: #1f2933;
+    }
+
+    .topbar {
+      background: #1d4e89;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topbar a { color: #fff; font-size: 14px; }
+
+    .container { max-width: 800px; margin: 24px auto; padding: 0 16px; }
+
+    h1 { font-size: 22px; }
+    .sub { color: #52606d; font-size: 14px; margin: 4px 0 18px; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #d5dde5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 17px;
+      color: #1d4e89;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e1e7ed;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .full { grid-column: 1 / -1; }
+
+    label { display: block; font-size: 14px; color: #52606d; }
+    .optional { font-size: 12px; color: #7b8794; }
+
+    input, select, textarea {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 9px;
+      border: 1px solid #b8c4d0;
+      border-radius: 6px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { height: 80px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #1d4e89; border-color: transparent; }
+    .invalid { border-color: #c0392b !important; }
+
+    .message { min-height: 22px; font-size: 14px; margin-bottom: 12px; }
+    .message.error { color: #c0392b; }
+    .message.success { color: #1e8449; }
+
+    .actions { display: flex; gap: 10px; }
+    .btn {
+      padding: 10px 22px;
+      border: 1px solid #1d4e89;
+      background: #fff;
+      color: #1d4e89;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .btn:hover { background: #e6eef7; }
+    .btn.primary { background: #1d4e89; color: #fff; }
+    .btn.primary:hover { background: #163b69; }
+
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <strong>Hostel Visitor Portal</strong>
+    <a href="student-dashboard.html">Back to dashboard</a>
+  </header>
+
+  <main class="container">
+    <h1>Submit visitor request</h1>
+    <p class="sub">Fill in all required details. Staff will review your request.</p>
+
+    <form id="requestForm" novalidate>
+
+      <!-- Student details -->
+      <section class="card">
+        <h2>Student details</h2>
+        <div class="grid">
+          <label class="full">Student name
+            <input type="text" id="studentName" placeholder="Enter your full name">
+          </label>
+          <label>Registration number
+            <input type="text" id="regNo" placeholder="Enter registration number">
+          </label>
+          <label>Hostel name
+            <input type="text" id="hostel" placeholder="Enter hostel name">
+          </label>
+          <label>Room number
+            <input type="text" id="room" placeholder="e.g. A-101">
+          </label>
+          <label>Contact number
+            <input type="tel" id="studentPhone" maxlength="10" placeholder="10-digit number">
+          </label>
+        </div>
+      </section>
+
+      <!-- Visitor details -->
+      <section class="card">
+        <h2>Visitor details</h2>
+        <div class="grid">
+          <label>Visitor name
+            <input type="text" id="visitor" placeholder="Enter visitor name">
+          </label>
+          <label>Visitor contact number
+            <input type="tel" id="visitorPhone" maxlength="10" placeholder="10-digit number">
+          </label>
+          <label>Relationship with student
+            <select id="relation">
+              <option value="">Select relationship</option>
+              <option>Parent</option>
+              <option>Sibling</option>
+              <option>Relative</option>
+              <option>Friend</option>
+              <option>Guardian</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label>Visitor ID details <span class="optional">(optional)</span>
+            <input type="text" id="visitorId" placeholder="e.g. ID type and number">
+          </label>
+        </div>
+      </section>
+
+      <!-- Visit details -->
+      <section class="card">
+        <h2>Visit details</h2>
+        <div class="grid">
+          <label class="full">Date of visit
+            <input type="date" id="date">
+          </label>
+          <label>Expected arrival time
+            <input type="time" id="arrival">
+          </label>
+          <label>Expected departure time
+            <input type="time" id="departure">
+          </label>
+          <label class="full">Purpose of visit
+            <textarea id="purpose" placeholder="Briefly explain why the visitor is coming"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <p id="message" class="message"></p>
+
+      <div class="actions">
+        <button type="submit" class="btn primary">Submit Request</button>
+        <button type="button" id="resetBtn" class="btn">Reset</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const form    = document.getElementById("requestForm");
+    const message = document.getElementById("message");
+
+    const required = {
+      studentName:  "student name",
+      regNo:        "registration number",
+      hostel:       "hostel name",
+      room:         "room number",
+      studentPhone: "contact number",
+      visitor:      "visitor name",
+      visitorPhone: "visitor contact number",
+      relation:     "relationship with student",
+      date:         "date of visit",
+      arrival:      "expected arrival time",
+      departure:    "expected departure time",
+      purpose:      "purpose of visit"
+    };
+
+    // Visit date cannot be in the past
+    const today = new Date();
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    document.getElementById("date").min = today.toISOString().split("T")[0];
+
+    // Fill name and room if the student already saved them
+    const student = JSON.parse(localStorage.getItem("studentInfo") || "{}");
+    document.getElementById("studentName").value = student.name || "";
+    document.getElementById("room").value = student.room || "";
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "message " + type;
+    }
+
+    function fail(id, text) {
+      document.getElementById(id).classList.add("invalid");
+      showMessage(text, "error");
+    }
+
+    function clearErrors() {
+      document.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      clearErrors();
+
+      const data = {};
+      Object.keys(required).concat("visitorId").forEach(id => {
+        data[id] = document.getElementById(id).value.trim();
+      });
+
+      // Required fields
+      for (const id in required) {
+        if (data[id] === "") return fail(id, "Please enter the " + required[id] + ".");
+      }
+
+      // Phone numbers
+      if (!/^\d{10}$/.test(data.studentPhone)) return fail("studentPhone", "Contact number must be exactly 10 digits.");
+      if (!/^\d{10}$/.test(data.visitorPhone)) return fail("visitorPhone", "Visitor contact number must be exactly 10 digits.");
+
+      // Date and time
+      if (data.date < document.getElementById("date").min) return fail("date", "Date of visit cannot be in the past.");
+      if (data.departure <= data.arrival) return fail("departure", "Departure time must be after the arrival time.");
+
+      // Save in the same list used by the staff and student pages
+      const visitors = JSON.parse(localStorage.getItem("visitors") || "[]");
+      visitors.unshift({
+        id: Date.now(),
+        student: data.studentName,
+        regNo: data.regNo,
+        hostel: data.hostel,
+        room: data.room,
+        studentPhone: data.studentPhone,
+        visitor: data.visitor,
+        phone: data.visitorPhone,
+        relation: data.relation,
+        visitorId: data.visitorId,
+        date: data.date,
+        arrival: data.arrival,
+        departure: data.departure,
+        purpose: data.purpose,
+        status: "Pending"
+      });
+      localStorage.setItem("visitors", JSON.stringify(visitors));
+
+      // Remember name and room for the student dashboard
+      localStorage.setItem("studentInfo", JSON.stringify({ name: data.studentName, room: data.room }));
+
+      form.reset();
+      document.getElementById("studentName").value = data.studentName;
+      document.getElementById("room").value = data.room;
+      showMessage("Request submitted successfully. Staff will review it soon.", "success");
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+
+    // Reset button clears everything
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      form.querySelectorAll("input, select, textarea").forEach(el => { el.value = ""; });
+      clearErrors();
+      showMessage("", "");
+    });
+  </script>
+</body>
+</html>

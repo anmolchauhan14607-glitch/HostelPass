@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visitor Records | Hostel Visitor Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #eef3f8;
+      color: #1f2933;
+    }
+
+    .topbar {
+      background: #1d4e89;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .topbar nav a { color: #fff; font-size: 14px; margin-left: 16px; }
+
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+
+    h1 { font-size: 22px; }
+    h2 { font-size: 18px; margin-bottom: 4px; }
+    .sub { color: #52606d; font-size: 14px; margin: 4px 0 18px; }
+    .hint { color: #52606d; font-size: 13px; margin-bottom: 12px; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #d5dde5;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .message { min-height: 20px; font-size: 14px; margin-bottom: 10px; color: #1e8449; }
+
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+    .toolbar input {
+      padding: 9px;
+      border: 1px solid #b8c4d0;
+      border-radius: 6px;
+      font-size: 15px;
+      background: #fff;
+    }
+    .toolbar input[type="text"] { flex: 3; min-width: 220px; }
+    .toolbar input[type="date"] { flex: 1; min-width: 150px; }
+    .toolbar input:focus { outline: 2px solid #1d4e89; border-color: transparent; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e1e7ed; vertical-align: middle; }
+    th { background: #f4f7fa; color: #52606d; white-space: nowrap; }
+    td small { display: block; color: #52606d; font-size: 12px; margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .badge.Waiting { background: #fdf2d0; color: #8a6d0b; }
+    .badge.Inside  { background: #d5efe0; color: #1e8449; }
+
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid #1d4e89;
+      background: #fff;
+      color: #1d4e89;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn:hover { background: #e6eef7; }
+    .btn.green { background: #1e8449; border-color: #1e8449; color: #fff; }
+    .btn.green:hover { background: #166a3a; }
+    .btn.red { background: #c0392b; border-color: #c0392b; color: #fff; }
+    .btn.red:hover { background: #a93226; }
+
+    .empty { text-align: center; color: #52606d; padding: 24px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <strong>Hostel Visitor Entry Management Portal</strong>
+    <nav>
+      <a href="admin-dashboard.html">Home</a>
+      <a href="manage-requests.html">Manage requests</a>
+      <a href="visitor-records.html">Entry / exit</a>
+      <a href="warden-profile.html">My profile</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>Visitor records: entry and exit</h1>
+    <p class="sub">Check visitors in when they arrive and check them out when they leave.</p>
+
+    <p id="message" class="message"></p>
+
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="Search by visitor, student or room number">
+      <input type="date" id="dateFilter" title="Filter by visit date">
+      <button class="btn" id="clearBtn">Clear filters</button>
+    </div>
+
+    <!-- Approved records -->
+    <section class="card">
+      <h2>Approved visitor records</h2>
+      <p class="hint">Approved visitors who have not arrived yet, and visitors currently inside.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Visitor</th>
+              <th>Student</th>
+              <th>Room</th>
+              <th>Visit date</th>
+              <th>Entry date and time</th>
+              <th>Exit date and time</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="activeBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section class="card">
+      <h2>Visitor history</h2>
+      <p class="hint">Visitors who have entered and left the hostel.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Visitor</th>
+              <th>Student</th>
+              <th>Room</th>
+              <th>Entry date and time</th>
+              <th>Exit date and time</th>
+              <th>Time inside</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let visitors = [];
+
+    const search     = document.getElementById("search");
+    const dateFilter = document.getElementById("dateFilter");
+    const activeBody = document.getElementById("activeBody");
+    const historyBody = document.getElementById("historyBody");
+    const message    = document.getElementById("message");
+
+    function load() {
+      visitors = JSON.parse(localStorage.getItem("visitors") || "[]");
+    }
+
+    function save() {
+      localStorage.setItem("visitors", JSON.stringify(visitors));
+    }
+
+    // Stops text from being read as HTML
+    function esc(text) {
+      const div = document.createElement("div");
+      div.textContent = text || "";
+      return div.innerHTML;
+    }
+
+    function formatTime(ms, fallback) {
+      if (!ms) return fallback || "-";
+      return new Date(ms).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function duration(from, to) {
+      if (!from || !to) return "-";
+      const minutes = Math.max(0, Math.round((to - from) / 60000));
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return h > 0 ? h + "h " + m + "m" : m + " min";
+    }
+
+    // Search and date filter
+    function matches(v) {
+      const text = search.value.trim().toLowerCase();
+      const haystack = [v.visitor, v.student, v.room].join(" ").toLowerCase();
+      return haystack.includes(text) && (dateFilter.value === "" || v.date === dateFilter.value);
+    }
+
+    function render() {
+      load();
+
+      // Approved and inside (not yet checked out)
+      const active = visitors.filter(v =>
+        (v.status === "Approved" || (v.status === "Visited" && !v.checkOutAt)) && matches(v)
+      );
+
+      activeBody.innerHTML = active.length === 0
+        ? '<tr><td colspan="8" class="empty">No approved visitor records.</td></tr>'
+        : active.map(v => {
+            const inside = v.status === "Visited";
+            return "<tr>" +
+              "<td>" + esc(v.visitor) + "<small>" + esc(v.relation) + "</small></td>" +
+              "<td>" + esc(v.student) + "</td>" +
+              "<td>" + esc(v.room) + "</td>" +
+              "<td>" + esc(v.date) + (v.arrival ? "<small>Expected " + esc(v.arrival) + "</small>" : "") + "</td>" +
+              "<td>" + (inside ? formatTime(v.visitAt, v.visitTime) : "-") + "</td>" +
+              "<td>-</td>" +
+              '<td><span class="badge ' + (inside ? "Inside" : "Waiting") + '">' +
+                (inside ? "Inside" : "Awaiting check-in") + "</span></td>" +
+              "<td>" + (inside
+                ? '<button class="btn red" data-action="out" data-id="' + v.id + '">Check-out</button>'
+                : '<button class="btn green" data-action="in" data-id="' + v.id + '">Check-in</button>') +
+              "</td></tr>";
+          }).join("");
+
+      // History: visitors who have left
+      const done = visitors
+        .filter(v => v.checkOutAt && matches(v))
+        .sort((a, b) => b.checkOutAt - a.checkOutAt);
+
+      historyBody.innerHTML = done.length === 0
+        ? '<tr><td colspan="6" class="empty">No visitor history yet.</td></tr>'
+        : done.map(v =>
+            "<tr>" +
+              "<td>" + esc(v.visitor) + "<small>" + esc(v.relation) + "</small></td>" +
+              "<td>" + esc(v.student) + "</td>" +
+              "<td>" + esc(v.room) + "</td>" +
+              "<td>" + formatTime(v.visitAt, v.visitTime) + "</td>" +
+              "<td>" + formatTime(v.checkOutAt, v.checkOutTime) + "</td>" +
+              "<td>" + duration(v.visitAt, v.checkOutAt) + "</td>" +
+            "</tr>"
+          ).join("");
+    }
+
+    // Check-in and check-out buttons
+    activeBody.addEventListener("click", function (e) {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      load();
+      const v = visitors.find(item => item.id === Number(btn.dataset.id));
+      if (!v) return;
+
+      if (btn.dataset.action === "in" && v.status === "Approved") {
+        v.status    = "Visited";
+        v.visitAt   = Date.now();
+        v.visitTime = new Date().toLocaleString();
+        message.textContent = v.visitor + " checked in.";
+      }
+      if (btn.dataset.action === "out" && v.status === "Visited" && !v.checkOutAt) {
+        v.checkOutAt   = Date.now();
+        v.checkOutTime = new Date().toLocaleString();
+        message.textContent = v.visitor + " checked out.";
+      }
+      save();
+      render();
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", function () {
+      search.value = "";
+      dateFilter.value = "";
+      render();
+    });
+
+    search.addEventListener("input", render);
+    dateFilter.addEventListener("change", render);
+    window.addEventListener("storage", render);
+
+    render();
+  </script>
+</body>
+</html>
